@@ -1,30 +1,40 @@
-# Memoized recursion: start at n−1, or start at 0?
+# Memoized recursion: start at 0, or start at n−1?
 
-An interactive visualizer for CSCI 332 (Advanced Data Structures and Algorithms) that compares two ways of writing the same memoized recursion:
+An interactive visualizer for CSCI 332 (Advanced Data Structures and Algorithms). A memoized recursion is defined by its **subproblem**: what does `f(k)` mean? Once you know that, you know where the first call has to go. This page gives you a subproblem in plain words and asks you two things: which line of code computes it, and whether the first call should **start at 0** or **start at n−1**. Then both ends run side by side: one board starts at 0 and works forward, the other starts at n−1 and works back. Both make the same trip and get the same answer, but each needs its own subproblem.
 
-- **Start at n−1:** the first call is at the end and the recursion works back toward the start. Each cached value means "ways to get *here* from the start."
-- **Start at 0:** the first call is at the start and the recursion works forward toward the end. Each cached value means "ways to get from here to the end."
+## The insight
 
-Both always give the same answer. The page runs them side by side, in lockstep, on the same problem so you can see where they differ: which states each one explores, how much work is wasted on dead ends, and which future questions each cache can still answer.
+Every subproblem is measured from one fixed end, and that end is its base case.
 
-## Examples
+- If `f(i)` means "from i **to the end**" (for example, "the most coins you can still collect if you're standing on stone i"), the base case is at n−1, so the first call goes at **0**.
+- If `f(j)` means "**from the start** to j" (for example, "the most coins you can have collected by the time you land on stone j"), the base case is at 0, so the first call goes at **n−1**.
 
-| Family | Tie | Start at n−1 wins | Start at 0 wins |
+Both ends can answer the same question, but not with the same subproblem: starting at 0 means writing it as "from here to the end", and starting at n−1 means writing it as "from the start to here". Read the subproblem, find its base case, and start at the other end.
+
+## Guided tour
+
+The page opens on a six-step tour. Each step states the problem and one subproblem in words. You pick the line of code that computes it, then where the first call should start, then watch both run.
+
+| Step | Subproblem | Line of code | Start at |
 |---|---|---|---|
-| Maze (count right/down routes) | Open maze | Dead-end area | Cut off from S |
-| Stepping stones (hop 1 or 2) | No gaps | Gap near the end | Gap near the start |
-| Word break (count splits) | `aaaaaaaa` | `aaaaaaaaab` | `baaaaaaaaa` |
-| Several questions, one cache | | Same start, 5 goals | Same goal, 5 starts |
+| 1 | the most coins you can still collect if you're standing on stone i | `for j in range(i+1, n)` … `most(j)` | 0 |
+| 2 | the most coins you can have collected by the time you land on stone j | `for i in range(j-1, -1, -1)` … `most(i)` | n−1 |
+| 3 | the least time it takes to get from stop 0 to stop j | `for i in range(j-1, -1, -1)` … `best(i)` | n−1 |
+| 4 | the least time it still takes to reach the last stop from stop i | `for j in range(i+1, n)` … `best(j)` | 0 |
+| 5 | the best total you can get from the stones after stone i | `for j in range(i+1, n)` … `most(j)` | 0 |
+| 6 | the best total you can be carrying when you arrive at stone j | `for i in range(j-1, -1, -1)` … `most(i)` | n−1 |
 
-Every example can be edited (toggle walls, remove stones, type your own string and dictionary). A scoreboard compares call counts across all examples.
+"Explore all examples" has the same six, in any order.
 
 ## Features
 
+- Each problem's subproblem written out in plain words, with no code
+- Two picks before every run: first the line of code that computes the subproblem, then where the first call should start, with an explanation after each
+- The code panels stay hidden until you pick the line
+- Both ends run in lockstep and reach the same answer; the board that matches your subproblem is highlighted, so you can see what the other start's subproblem would have to be
+- The code for both boards (`for j in range(i+1, n): ... coins[j] + most(j)` going forward, `for i in range(j-1, -1, -1): ... most(i) + coins[j]` going back), with the line that is running highlighted
 - Step, play, pause and scrub through both runs at once
-- The code for each direction, with the current line highlighted and the differences marked
-- Call stack, cache hits, dead ends and call counts for each side
-- Hover any state to compare what each side stored there
-- A head-to-head table and a short explanation of when to pick each direction
+- Hover any stone to compare what each board stored there
 
 ## Running it
 

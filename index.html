@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Memoized recursion: start at n−1 or start at 0?</title>
+<title>Memoized recursion: start at 0 or start at n−1?</title>
 <style>
 :root{
   --bg:#fafaf7;--panel:#fff;--ink:#1c1b19;--muted:#6b6a66;--line:#e3e1da;
@@ -44,9 +44,7 @@ input[type=text]{font:14px ui-monospace,SFMono-Regular,Menlo,monospace;padding:6
 .scrub span{min-width:10ch;text-align:right;font-variant-numeric:tabular-nums}
 
 /* example picker */
-.picker{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-@media(max-width:980px){.picker{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:560px){.picker{grid-template-columns:1fr}}
+.picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
 .pg h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 6px;font-weight:600}
 .ex{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 10px;margin-bottom:6px;font:inherit;font-size:.92rem;cursor:pointer}
 .ex:hover{border-color:var(--muted)}
@@ -63,16 +61,13 @@ input[type=text]{font:14px ui-monospace,SFMono-Regular,Menlo,monospace;padding:6
 @media(max-width:920px){.boards{grid-template-columns:1fr}}
 .board{border-top:4px solid var(--c)}
 .board.A{--c:var(--a)}.board.B{--c:var(--b)}
+.board.mine{box-shadow:0 0 0 3px var(--c)}
 .bhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .bhead h2{margin:0;color:var(--c)}
 .dir{font-size:.85rem;color:var(--muted);margin:2px 0 10px}
 .dir b{color:var(--ink);font-weight:600;font-family:ui-monospace,Menlo,monospace;font-size:.92em}
 .badge{font-size:.78rem;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .badge.ok{border-color:var(--c);color:var(--c);font-weight:600}
-.chips{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:.84rem;color:var(--muted);margin-bottom:10px}
-.chips b{color:var(--ink);font-variant-numeric:tabular-nums}
-.chips .h b{color:var(--hit)}
-.chips .w b{color:var(--bad)}
 .maze{display:grid;gap:4px;width:100%;max-width:460px;margin:0 auto;user-select:none}
 .maze.line{max-width:none;gap:3px}
 .maze.click .cell:not(.wall){cursor:pointer}
@@ -87,8 +82,11 @@ input[type=text]{font:14px ui-monospace,SFMono-Regular,Menlo,monospace;padding:6
 .cell .tag{position:absolute;left:4px;top:1px;font-size:clamp(.5rem,1.2vw,.7rem);font-weight:700;color:var(--muted)}
 .maze.line .cell .tag{left:50%;transform:translateX(-50%);top:-17px;white-space:nowrap}
 .maze.line{padding:18px 0 16px}
-.letter{text-align:center;font:600 clamp(.8rem,1.8vw,1.05rem) ui-monospace,Menlo,monospace;color:var(--ink);align-self:end;padding-bottom:4px;border-bottom:2px solid var(--line);margin:0 2px}
+.cell .tm{position:absolute;right:4px;top:1px;font-size:clamp(.48rem,1.1vw,.66rem);font-weight:600;color:var(--hit)}
+.maze.line .cell .tm{right:auto;left:50%;transform:translateX(-50%);top:auto;bottom:-15px}
+.maze.line .cell .tm:not(:empty)~.sub,.maze.line .cell .sub:has(~.tm:not(:empty)){display:none}
 .cell.wall{background:var(--wall)}
+.cell.wall .tm,.cell.cur .tm,.cell.hit .tm{color:inherit;opacity:.8}
 .cell.cached{background:color-mix(in srgb,var(--c) 22%,var(--cell))}
 .cell.reused{background:color-mix(in srgb,var(--c) 10%,var(--cell));border-color:color-mix(in srgb,var(--c) 50%,transparent);border-style:dotted}
 .cell.waste{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--bad) 30%,var(--cell)) 0 5px,color-mix(in srgb,var(--bad) 10%,var(--cell)) 5px 10px)}
@@ -121,9 +119,6 @@ pre{margin:10px 0 0;background:var(--code-bg);border-radius:8px;padding:8px 6px;
 .code .ln.on.w{background:color-mix(in srgb,var(--muted) 26%,transparent)}
 .code .ln.on.x{background:color-mix(in srgb,var(--bad) 26%,transparent)}
 .code .diff{background:color-mix(in srgb,var(--c) 14%,transparent);border-radius:3px;outline:1px solid color-mix(in srgb,var(--c) 40%,transparent)}
-.stackl{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:8px;font:12px ui-monospace,Menlo,monospace;color:var(--muted);min-height:22px}
-.stackl span{border:1px solid var(--active);color:var(--active);border-radius:6px;padding:0 5px}
-.stackl span:last-child{background:var(--active);color:#fff}
 .hover{min-height:1.6em;margin:0 0 16px;font-size:.92rem;color:var(--muted);text-align:center}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.84rem;color:var(--muted);justify-content:center;margin:0 0 6px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
@@ -133,29 +128,64 @@ pre{margin:10px 0 0;background:var(--code-bg);border-radius:8px;padding:8px 6px;
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);font-size:.92rem;vertical-align:top}
 th{color:var(--muted);font-weight:500}
-th.A{color:var(--a)}th.B{color:var(--b)}
-td.win-c{font-weight:650}
-#score tr{cursor:pointer}
-#score tr:hover td{background:color-mix(in srgb,var(--ink) 4%,transparent)}
-#score tr.cur td{background:color-mix(in srgb,var(--active) 8%,transparent)}
-.cols{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
-@media(max-width:860px){.cols{grid-template-columns:1fr}}
-.when p{margin:0 0 10px;font-size:.94rem}
-.when b.A{color:var(--a)}.when b.B{color:var(--b)}
 @media(prefers-reduced-motion:no-preference){.cell{transition:background .1s,border-color .1s}}
+body.tour #pickpanel,body.tour #editrow,body.tour #blurb,body:not(.tour) #tour{display:none}
+.modes{margin:0 0 16px}
+.calls{font-size:.86rem;color:var(--muted)}
+.calls b{font-size:1.5rem;color:var(--c);font-variant-numeric:tabular-nums;margin-right:4px}
+.ask{font-size:.92rem;margin:2px 0 10px}
+.ask q{font-style:italic;color:var(--ink)}
+.tourcard{border:2px solid var(--active)}
+.tourcard .step{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;margin:0 0 4px}
+.tourcard h2{font-size:1.25rem;margin:0 0 8px}
+.tourcard p{margin:0 0 12px;max-width:86ch}
+.choices{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 4px}
+.choices button{font:inherit;font-weight:600;padding:9px 16px;text-align:left;line-height:1.35;border-radius:9px;cursor:pointer;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
+.choices button:hover:not(:disabled){border-color:var(--ink)}
+.choices button.A{color:var(--a)}.choices button.B{color:var(--b)}
+.choices button.L{color:var(--ink);font-weight:500}
+.choices button.L code{background:none;font-size:.88rem;line-height:1.5}
+.choices button.picked{border-color:currentColor;box-shadow:0 0 0 2px currentColor}
+.choices button:disabled{cursor:default}
+.choices button:disabled:not(.picked){opacity:.45}
+.reveal{margin-top:12px;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--done) 10%,transparent);border:1px solid color-mix(in srgb,var(--done) 40%,transparent)}
+.reveal.no{background:color-mix(in srgb,var(--hit) 10%,transparent);border-color:color-mix(in srgb,var(--hit) 45%,transparent)}
+.reveal b.verd{display:block;margin-bottom:4px}
+.reveal p{margin:0 0 10px}
+.ways{display:block;margin:4px 0 14px}
+@media(max-width:820px){.ways{grid-template-columns:1fr}}
+.ways .w{border-left:4px solid var(--ink);padding:2px 0 2px 12px;--c:var(--ink)}
+.ways .w p{font-size:1rem}
+.ways .w.A{--c:var(--a)}.ways .w.B{--c:var(--b)}
+.ways h3{margin:0 0 4px;font-size:.98rem;color:var(--c)}
+.ways p{margin:0 0 6px;font-size:.93rem}
+.ways code{background:var(--code-bg);padding:1px 5px;border-radius:4px}
+.insight{font-size:1.08rem;line-height:1.6;padding:14px 16px;border-left:4px solid var(--active);background:color-mix(in srgb,var(--active) 7%,transparent);border-radius:0 8px 8px 0;margin:0 0 14px}
+.dots{display:flex;gap:6px;margin:0 0 10px}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--active)}
+.dots i.done{background:var(--done)}
 </style>
 </head>
-<body>
+<body class="tour">
 <main>
-  <h1>Memoized recursion: start at n−1, or start at 0?</h1>
-  <p class="lead">Many counting problems can be written as memoized recursion in two directions. <b>Starting at n−1</b> (the end), the function asks “how many ways get <em>here</em> from the start?” and recurses back toward 0. <b>Starting at 0</b>, it asks “how many ways get from here to the end?” and recurses forward toward n−1. Both cache every answer and always agree on the result. Which one does less work depends on the problem: pick an example below and watch both run in lockstep.</p>
+  <h1>Memoized recursion: start at 0, or start at n−1?</h1>
+  <p class="lead">A memoized recursion is defined by its <b>subproblem</b>: what does <code>f(k)</code> mean? Once you know that, you know where the first call has to go. Each example below gives you a subproblem, written out. Pick the line of code that computes it, then decide whether the first call should <b style="color:var(--b)">start at 0</b> or <b style="color:var(--a)">start at n−1</b>. Then watch both ends make the same trip, each with the subproblem that fits it.</p>
 
-  <div class="panel">
+  <div class="grp modes" role="group" aria-label="Mode">
+    <button id="m-tour" aria-pressed="true">Guided tour</button>
+    <button id="m-explore" aria-pressed="false">Explore all examples</button>
+  </div>
+
+  <div class="panel tourcard" id="tour"></div>
+
+  <div class="panel" id="pickpanel">
     <div class="picker" id="picker"></div>
   </div>
 
   <div class="panel">
     <p class="blurb" id="blurb"></p>
+    <div id="xguess"></div>
     <div class="row" id="editrow"></div>
     <div class="row">
       <button class="btn" id="back" title="Step back (←)">◀</button>
@@ -172,28 +202,26 @@ td.win-c{font-weight:650}
 
   <div class="boards">
     <section class="panel board A" id="A">
-      <div class="bhead"><h2>Start at n−1</h2><span class="badge" data-r="badge"></span></div>
-      <p class="dir">First call <b data-r="first"></b>, recursing back toward the start</p>
+      <div class="bhead"><h2>Start at n−1</h2><span class="calls"><b data-r="calls">0</b><span data-r="callsl">calls</span></span><span class="badge" data-r="badge"></span></div>
+      <p class="ask" data-r="askq"></p>
+      <p class="dir" data-r="dir"></p>
       <div class="qs" data-r="qs"></div>
-      <div class="chips" data-r="chips"></div>
       <div class="maze" data-r="maze"></div>
       <p class="meaning">Each number = <b data-r="meaning"></b></p>
       <div class="prog"><i data-r="prog"></i></div>
       <p class="narr" data-r="narr" aria-live="polite"></p>
       <pre class="code" data-r="code"></pre>
-      <div class="stackl" data-r="stack"></div>
     </section>
     <section class="panel board B" id="B">
-      <div class="bhead"><h2>Start at 0</h2><span class="badge" data-r="badge"></span></div>
-      <p class="dir">First call <b data-r="first"></b>, recursing forward toward the end</p>
+      <div class="bhead"><h2>Start at 0</h2><span class="calls"><b data-r="calls">0</b><span data-r="callsl">calls</span></span><span class="badge" data-r="badge"></span></div>
+      <p class="ask" data-r="askq"></p>
+      <p class="dir" data-r="dir"></p>
       <div class="qs" data-r="qs"></div>
-      <div class="chips" data-r="chips"></div>
       <div class="maze" data-r="maze"></div>
       <p class="meaning">Each number = <b data-r="meaning"></b></p>
       <div class="prog"><i data-r="prog"></i></div>
       <p class="narr" data-r="narr" aria-live="polite"></p>
       <pre class="code" data-r="code"></pre>
-      <div class="stackl" data-r="stack"></div>
     </section>
   </div>
 
@@ -202,123 +230,79 @@ td.win-c{font-weight:650}
     <span><i style="border:2px solid var(--active)"></i>call stack</span>
     <span><i style="border:2px dashed var(--hit)"></i>about to be asked</span>
     <span><i style="background:var(--hit)"></i>cache hit</span>
-    <span><i style="background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--bad) 35%,transparent) 0 3px,transparent 3px 6px)"></i>worked out as 0: wasted on a dead end</span>
-    <span><i style="border:2px dotted var(--muted)"></i>cached by an earlier question</span>
-    <span>#k = order it was cached</span>
+    
+      <span>#k = order it was cached</span>
   </div>
   <p class="hover" id="hover"></p>
 
-  <div class="cols">
-    <section class="panel">
-      <h2>Head to head on this example</h2>
-      <table>
-        <thead><tr><th></th><th class="A">Start at n−1</th><th class="B">Start at 0</th></tr></thead>
-        <tbody id="cmp"></tbody>
-      </table>
-      <p class="note" id="plain"></p>
-    </section>
-    <section class="panel when">
-      <h2>So which end should you start from?</h2>
-      <p><b>What gets explored.</b> <b class="A">Starting at n−1</b> only ever visits states that can reach the end, so it wastes work on states the start can’t reach. <b class="B">Starting at 0</b> only visits states the start can reach, so it wastes work on dead ends that never get to the end. Start from the side whose neighbourhood has fewer places that go nowhere. If a problem fails fast at one end, start there.</p>
-      <p><b>What the cache can answer later.</b> Every cached number is measured from the base case. <b class="A">Starting at n−1</b> puts the base case at the start, so the cache survives a new goal. <b class="B">Starting at 0</b> puts it at the end, so the cache survives a new start. If you’ll ask many questions, put the base case at the end that stays fixed.</p>
-      <p style="margin:0"><b>When neither matters.</b> If every state can both be reached from the start and reach the end, the two directions do exactly the same work in a different order.</p>
-    </section>
-  </div>
-
-  <section class="panel">
-    <h2>Scoreboard: calls for every example</h2>
-    <table>
-      <thead><tr><th>Example</th><th class="A">Start at n−1</th><th class="B">Start at 0</th><th>Fewer calls</th></tr></thead>
-      <tbody id="score"></tbody>
-    </table>
-    <p class="note">Click a row to open that example. A row updates if you edit its example.</p>
-  </section>
 </main>
 
 <script>
 (function(){
 const $=id=>document.getElementById(id);
 const fmt=x=>x.toLocaleString('en-US');
-const short=x=>x>=10000?Math.round(x/1000)+'k':x>=1000?(x/1000).toFixed(1)+'k':String(x);
+const short=x=>x===Infinity?'∞':x===-Infinity?'−∞':x>=10000?Math.round(x/1000)+'k':x>=1000?(x/1000).toFixed(1)+'k':String(x);
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 
 // ---------------- examples ----------------
-const G6=[[1,1],[3,1],[4,4],[1,4]];
+const COINS=[3,-7,-9,-3,-5,-9,5,8,7,1,8,-5,-3,-3];  // some stones cost coins
 const EX=[
-  {id:'m-open',g:'Maze',name:'Open maze',kind:'grid',n:6,walls:()=>[],
-   blurb:'Count the routes from S at the top-left to G at the bottom-right, moving only right or down. With no walls, every cell can be reached from S and can reach G, so the two recursions are mirror images and do exactly the same work.'},
-  {id:'m-dead',g:'Maze',name:'Dead-end area',kind:'grid',n:6,walls:n=>{const w=[];for(let c=1;c<n;c++)w.push([n-2,c]);return w;},
-   blurb:'A wall near the bottom leaves one gap on the far left. Everything above and to the right of it can be reached from S but can never get to G. Starting at 0 wanders all over that area working out zeros. Starting at n−1 never goes there.'},
-  {id:'m-cut',g:'Maze',name:'Cut off from S',kind:'grid',n:6,walls:n=>{const w=[];for(let c=0;c<n-1;c++)w.push([1,c]);return w;},
-   blurb:'The mirror image: a wall near the top. The area below it can reach G, but S can never get in. Now starting at n−1 is the one that wastes its time.'},
-  {id:'s-none',g:'Stepping stones',name:'No gaps',kind:'stones',n:14,missing:[],
-   blurb:'Hop from stone 0 to the last stone, 1 or 2 stones at a time. How many different hop sequences are there? With no gaps, every stone is useful in both directions. A tie.'},
-  {id:'s-end',g:'Stepping stones',name:'Gap near the end',kind:'stones',n:14,missing:[10,11],
-   blurb:'Two missing stones in a row can’t be hopped over, so there is no way across. Starting at n−1 runs into the gap within a couple of calls. Starting at 0 works out every stone before the gap before discovering it’s all for nothing.'},
-  {id:'s-start',g:'Stepping stones',name:'Gap near the start',kind:'stones',n:14,missing:[2,3],
-   blurb:'The same gap, moved to the start. Now starting at 0 finds out at once, and starting at n−1 grinds through every stone after the gap.'},
-  {id:'w-tie',g:'Word break',name:'aaaaaaaa',kind:'words',s:'aaaaaaaa',words:['a','aa','aaa'],
-   blurb:'Count the ways to split the string into dictionary words. Positions sit between letters, from 0 to n. Every prefix and every suffix can be split here, so both directions do the same work.'},
-  {id:'w-end',g:'Word break',name:'aaaaaaaaab',kind:'words',s:'aaaaaaaaab',words:['a','aa'],
-   blurb:'No dictionary word ends in “b”. Starting at the end notices on its very first call. Starting at 0 carefully splits all the a’s every possible way before it reaches the b and finds out none of it counts.'},
-  {id:'w-start',g:'Word break',name:'baaaaaaaaa',kind:'words',s:'baaaaaaaaa',words:['a','aa'],
-   blurb:'No dictionary word starts with “b”. Starting at 0 notices on its very first call. Starting at the end splits all the a’s first.'},
-  {id:'q-sameS',g:'Several questions',name:'Same start, 5 goals',kind:'grid',n:6,walls:()=>G6,
-   queries:[[[0,0],[5,5]],[[0,0],[3,4]],[[0,0],[4,2]],[[0,0],[2,5]],[[0,0],[5,3]]],
-   blurb:'Five questions in a row, all from S to a different G, with one cache kept throughout. Starting at n−1 measures everything from S, so the first question fills the cache and the rest are nearly free. Starting at 0 measures from G, so every new G forces it to throw the cache away.'},
-  {id:'q-sameG',g:'Several questions',name:'Same goal, 5 starts',kind:'grid',n:6,walls:()=>G6,
-   queries:[[[0,0],[5,5]],[[1,3],[5,5]],[[3,0],[5,5]],[[2,2],[5,5]],[[0,5],[5,5]]],
-   blurb:'Five questions, same G, different starts. Now starting at 0 keeps one cache for all five, and starting at n−1 has to throw its cache away for every new start.'}
+  {id:'c-suf',g:'Most coins',name:'Coins still ahead',kind:'stones',n:14,coins:COINS,hops:()=>[1,2],sub:'suffix',
+   def:'the most coins you can still collect if you’re standing on stone i and hop to the last stone',
+   blurb:'Hop from stone 0 to the last stone, 1 or 2 stones at a time, collecting the coins on each stone you land on (some stones cost coins). <b>What’s the most coins you can collect?</b>'},
+  {id:'c-pre',g:'Most coins',name:'Coins collected so far',kind:'stones',n:14,coins:COINS,hops:()=>[1,2],sub:'prefix',
+   def:'the most coins you can have collected by the time you land on stone j, having started on stone 0',
+   blurb:'Same stones, same question: <b>what’s the most coins you can collect from stone 0 to the last stone?</b> But this time the subproblem is written differently.'},
+  {id:'t-pre',g:'Fastest route',name:'Time taken so far',kind:'hops',n:14,seed:3,hops:()=>[1,2,3],sub:'prefix',
+   def:'the least time it takes to get from stop 0 to stop j',
+   blurb:'Hop from stop 0 to the last stop, 1, 2 or 3 stops at a time. Landing on a stop costs the time shown under it. <b>What’s the least total time?</b>'},
+  {id:'t-suf',g:'Fastest route',name:'Time still to go',kind:'hops',n:14,seed:3,hops:()=>[1,2,3],sub:'suffix',
+   def:'the least time it still takes to reach the last stop if you’re at stop i',
+   blurb:'Same stops, same question: <b>what’s the least total time from stop 0 to the last stop?</b> Read the subproblem carefully.'},
+  {id:'c-suf2',g:'Most coins',name:'The best from here on',kind:'stones',n:14,coins:COINS,hops:()=>[1,2],sub:'suffix',
+   def:'the best total you can get from the stones after stone i',
+   blurb:'Back to coins. <b>What’s the most coins you can collect from stone 0 to the last stone?</b> The subproblem is worded more loosely this time.'},
+  {id:'c-pre2',g:'Most coins',name:'The best up to here',kind:'stones',n:14,coins:COINS,hops:()=>[1,2],sub:'prefix',
+   def:'the best total you can be carrying when you arrive at stone j',
+   blurb:'<b>What’s the most coins you can collect from stone 0 to the last stone?</b> One more subproblem to read.'}
 ];
 
 // ---------------- problem ----------------
 let EXi=0, cur=null, P=null;   // cur: editable copy of the example; P: graph view of it
+function times(n,seed){let x=seed*9301+49297;const a=[];for(let i=0;i<n;i++){x=(x*9301+49297)%233280;a.push(1+Math.floor(x/233280*5));}return a;}
 function loadConfig(ex){
   const c={kind:ex.kind,id:ex.id,edited:false};
-  if(ex.kind==='grid'){
-    c.n=ex.n;c.walls=[];for(let r=0;r<c.n;r++)c.walls.push(new Array(c.n).fill(false));
-    ex.walls(c.n).forEach(([r,cc])=>c.walls[r][cc]=true);
-    c.queries=(ex.queries||[[[0,0],[c.n-1,c.n-1]]]).map(([s,t])=>[s[0]*c.n+s[1],t[0]*c.n+t[1]]);
-  }else if(ex.kind==='stones'){
-    c.n=ex.n;c.missing=new Set(ex.missing);c.queries=[[0,c.n-1]];
-  }else{
-    c.s=ex.s;c.words=ex.words.slice();c.queries=[[0,c.s.length]];
+  if(ex.kind==='stones'){
+    c.n=ex.n;c.hops=Array.from({length:c.n},(_,i)=>ex.hops(i,c.n));c.missing=new Set();c.coins=ex.coins.slice();c.queries=[[0,c.n-1]];
+  }else if(ex.kind==='hops'){
+    c.n=ex.n;c.hops=Array.from({length:c.n},(_,i)=>ex.hops(i,c.n));c.missing=new Set();c.time=times(c.n,ex.seed);c.queries=[[0,c.n-1]];
   }
   return c;
 }
 function makeProblem(c){
-  if(c.kind==='grid'){
-    const n=c.n;
-    return {V:n*n,
-      blocked:v=>c.walls[Math.floor(v/n)][v%n],
-      pred:v=>{const r=Math.floor(v/n),k=v%n,o=[];if(r>0)o.push(v-n);if(k>0)o.push(v-1);return o;},
-      succ:v=>{const r=Math.floor(v/n),k=v%n,o=[];if(r<n-1)o.push(v+n);if(k<n-1)o.push(v+1);return o;},
-      label:v=>`(${Math.floor(v/n)}, ${v%n})`, fn:v=>`paths(${Math.floor(v/n)}, ${v%n})`,
-      blockedWord:'a wall'};
+  {
+    // each stone/stop has its own list of hop lengths; each side stays between the current question's start and end
+    const n=c.n,H=c.hops;
+    const pred=(i,st)=>{const o=[];for(let j=i-1;j>=(st??0);j--)if(H[j].includes(i-j))o.push(j);return o;};
+    const succ=(i,en)=>H[i].map(d=>i+d).filter(j=>j<=(en??n-1));
+    if(c.kind==='hops')return {V:n,agg:'min',blocked:i=>c.missing.has(i),pred,succ,
+      cost:(a,b)=>c.time[b],note:i=>'+'+c.time[i],label:i=>`stop ${i}`,fn:i=>`best(${i})`,blockedWord:''};
+    return {V:n,agg:'max',blocked:i=>c.missing.has(i),pred,succ,
+      cost:(a,b)=>c.coins[b],note:i=>c.coins[i]<0?'−'+(-c.coins[i]):'+'+c.coins[i],label:i=>`stone ${i}`,fn:i=>`most(${i})`,blockedWord:''};
   }
-  if(c.kind==='stones'){
-    const n=c.n;
-    return {V:n,blocked:i=>c.missing.has(i),
-      pred:i=>[i-1,i-2].filter(x=>x>=0),succ:i=>[i+1,i+2].filter(x=>x<n),
-      label:i=>`stone ${i}`,fn:i=>`ways(${i})`,blockedWord:'a missing stone'};
-  }
-  const s=c.s,L=s.length,W=c.words;
-  const uniq=a=>[...new Set(a)];
-  return {V:L+1,blocked:()=>false,
-    pred:j=>uniq(W.filter(w=>w.length&&j>=w.length&&s.slice(j-w.length,j)===w).map(w=>j-w.length)),
-    succ:i=>uniq(W.filter(w=>w.length&&s.startsWith(w,i)).map(w=>i+w.length)),
-    label:j=>`position ${j}`,fn:j=>`splits(${j})`,blockedWord:''};
+
 }
 const MEANING={
-  grid:['routes from S to this cell','routes from this cell to G'],
-  stones:['ways to hop from the start to this stone','ways to hop from this stone to the end'],
-  words:['ways to split the letters before this point','ways to split the letters after this point']
+  stones:['most coins from stone 0 to this stone','most coins from this stone to the last stone'],
+  hops:['least time from the first stop to here','least time from here to the last stop']
 };
 const DEAD={
-  grid:['S can’t reach this cell','this cell can’t reach G'],
-  stones:['you can’t hop here from the start','you can’t hop from here to the end'],
-  words:['the letters before this point can’t be split','the letters after this point can’t be split']
+  stones:['you can’t hop here from stone 0','you can’t hop from here to the last stone'],
+  hops:['there’s no route from the first stop to here','there’s no route from here to the last stop']
 };
+const DEADV={min:Infinity,max:-Infinity,sum:0};
+const isDead=v=>v===DEADV[(P&&P.agg)||'sum'];
+const deadStr=()=>({min:'∞',max:'−∞',sum:'0'})[(P&&P.agg)||'sum'];
 
 // ---------------- engine ----------------
 // dir 'A' (start at n-1): f(t), base = s, recurse into predecessors.  dir 'B' (start at 0): g(s), base = t, recurse into successors.
@@ -334,13 +318,20 @@ function build(dir,Pb,qs,pre){
     ev.push({t:'q',q:qi});
     const rec=(v,d)=>{
       calls++;if(d+1>maxD)maxD=d+1;
-      if(Pb.blocked(v)){ev.push({t:'call',k:v,res:'wall'});return 0;}
+      const agg=Pb.agg||'sum';
+      if(Pb.blocked(v)){ev.push({t:'call',k:v,res:'wall'});return DEADV[agg];}
       if(cache.has(v)){const o=cache.get(v),c=o.q!==qi;ev.push({t:'call',k:v,res:'hit',v:o.v,pre:c});hits++;if(c)cross++;return o.v;}
-      const isBase=v===b,kids=isBase?[]:(dir==='A'?Pb.pred(v):Pb.succ(v));
+      const isBase=v===b,kids=isBase?[]:(dir==='A'?Pb.pred(v,s):Pb.succ(v,t));
       ev.push({t:'call',k:v,res:'miss',base:isBase,kids});
-      let val=isBase?1:0;const vals=[];
-      if(!isBase)for(const u of kids){const x=rec(u,d+1);vals.push(x);val+=x;}
-      cache.set(v,{v:val,q:qi,o:++order});worked++;if(val===0)dead++;
+      let val,vals=[];
+      if(agg!=='sum'){
+        val=isBase?0:DEADV[agg];
+        if(!isBase)for(const u of kids){const x=rec(u,d+1)+(dir==='A'?Pb.cost(u,v):Pb.cost(v,u));vals.push(x);if(agg==='min'?x<val:x>val)val=x;}
+      }else{
+        val=isBase?1:0;
+        if(!isBase)for(const u of kids){const x=rec(u,d+1);vals.push(x);val+=x;}
+      }
+      cache.set(v,{v:val,q:qi,o:++order});worked++;if(val===DEADV[agg])dead++;
       ev.push({t:'ret',k:v,v:val,vals,kids,base:isBase,o:order});
       return val;
     };
@@ -348,59 +339,41 @@ function build(dir,Pb,qs,pre){
   });
   return {dir,ev,calls,hits,cross,worked,dead,maxD,clears,answers,after:cache,base,qs,pre:preMap};
 }
-function plainCalls(dir,Pb,qs){
-  let n=0;const cap=5e6;
-  for(const [s,t] of qs){
-    const b=dir==='A'?s:t;
-    const rec=v=>{if(++n>cap)return;if(Pb.blocked(v)||v===b)return;for(const u of (dir==='A'?Pb.pred(v):Pb.succ(v)))rec(u);};
-    rec(dir==='A'?t:s);
-  }
-  return n>cap?'over 5 million':fmt(n);
-}
-
 // ---------------- code ----------------
-const MAP_STD={wall:[2,3],hit:[2,4],missBase:[2,4,5],miss:[2,4,6],retBase:[5,7,8],ret:[6,7,8],start:[10],clear:[11]};
-const MAP_W={wall:[],hit:[2,3],missBase:[2,3,4],miss:[2,3,5,6],retBase:[4,7,8],ret:[5,6,7,8],start:[10],clear:[11]};
+const MAP={wall:[3],hit:[3,4],missBase:[3,4,5],miss:[3,4,7,8,9,10],retBase:[5,6,12,13],ret:[11,12,13],start:[15],clear:[16]};
 const D=s=>`<span class="diff">${s}</span>`;
-function codeLines(dir){
-  const A=dir==='A',multi=cur.queries.length>1;
-  if(cur.kind==='grid'){
-    const last=multi
-      ?[`for S, G in questions: paths(${D(A?'G':'S')})`,`    # cache.clear() whenever ${A?'S':'G'} changes`]
-      :[`answer = paths(${D(A?'G':'S')})        # ${A?'G = (n-1, n-1)':'S = (0, 0)'}`];
-    return ['cache = {}',`def paths(r, c):      # routes from ${A?'S to (r, c)':'(r, c) to G'}`,'    if is_wall(r, c): return 0','    if (r, c) in cache: return cache[(r, c)]',
-      `    if (r, c) == ${D(A?'S':'G')}: result = 1`,
-      `    else: result = paths(${D(A?'r-1':'r+1')}, c) + paths(r, ${D(A?'c-1':'c+1')})`,
-      '    cache[(r, c)] = result','    return result','',...last];
-  }
-  if(cur.kind==='stones'){
-    return ['cache = {}',`def ways(i):          # ways to hop from ${A?'the start to stone i':'stone i to the end'}`,'    if missing(i): return 0','    if i in cache: return cache[i]',
-      `    if i == ${D(A?'0':'n-1')}: result = 1`,
-      `    else: result = ways(${D(A?'i-1':'i+1')}) + ways(${D(A?'i-2':'i+2')})`,
-      '    cache[i] = result','    return result','',`answer = ways(${D(A?'n-1':'0')})`];
-  }
-  return A
-    ?['cache = {}','def splits(j):        # ways to split s[:j]','    if j in cache: return cache[j]',`    if j == ${D('0')}: result = 1`,`    else: result = sum(splits(${D('j - len(w)')})`,`                       for w in words if ${D('s[:j].endswith(w)')})`,'    cache[j] = result','    return result','',`answer = splits(${D('n')})       # n = len(s)`]
-    :['cache = {}','def splits(i):        # ways to split s[i:]','    if i in cache: return cache[i]',`    if i == ${D('n')}: result = 1`,`    else: result = sum(splits(${D('i + len(w)')})`,`                       for w in words if ${D('s.startswith(w, i)')})`,'    cache[i] = result','    return result','',`answer = splits(${D('0')})`];
+function codeLines(dir,atEnd){
+  if(guessLine===null)return ['# The code appears once you pick the line above.'];
+  const A=dir==='A',multi=cur.queries.length>1,min=cur.kind==='hops';
+  const f=min?'best':'most',acc=min?'fastest':'best',v=A?'j':'i';
+  const what=min?(A?'least time from the start to stop j':'least time from stop i to the end'):(A?'most coins from stone 0 to stone j':'most coins from stone i to the last stone');
+  const base=multi?(A?'start':'end'):(A?'0':'n-1');
+  const loop=A?`for i in range(j-1, ${multi?'start-1':'-1'}, -1)`:`for j in range(i+1, ${multi?'end+1':'n'})`;
+  const step=min?(A?`${acc} = min(${acc}, best(i) + time[j])`:`${acc} = min(${acc}, time[j] + best(j))`)
+                :(A?`${acc} = max(${acc}, most(i) + coins[j])`:`${acc} = max(${acc}, coins[j] + most(j))`);
+  return ['def CanHop(i, j): return j - i in hops[i]','cache = {}',
+    `def ${f}(${v}):${' '.repeat(10)}# ${what}`,
+    `    if ${v} in cache: return cache[${v}]`,
+    `    if ${v} == ${base}:`,
+    `        ${acc} = 0`,
+    '    else:',
+    `        ${acc} = ${min?'INF':'-INF'}`,
+    `        ${loop}:`,
+    '            if CanHop(i, j):',
+    `                ${step}`,
+    `    cache[${v}] = ${acc}`,
+    `    return ${acc}`,'',
+    ...(multi?['for start, end in questions:',`    if ${D(A?'start':'end')} changed: cache.clear()`,`    print(${f}(${D(A?'end':'start')}))`]
+             :[`print(${f}(${D(atEnd?'n-1':'0')}))`])];
 }
 
 // ---------------- views ----------------
-function View(id,dir){const root=$(id);this.q=s=>root.querySelector(`[data-r="${s}"]`);this.maze=this.q('maze');this.dir=dir;this.cells=[];}
+function View(id,dir){const root=$(id);this.q=s=>s==='root'?root:root.querySelector(`[data-r="${s}"]`);this.maze=this.q('maze');this.dir=dir;this.cells=[];}
 View.prototype.grid=function(){
   const m=this.maze;m.innerHTML='';this.cells=new Array(P.V);
-  if(cur.kind==='grid'){
-    m.className='maze';m.style.gridTemplateColumns=`repeat(${cur.n},1fr)`;m.style.gridTemplateRows='';
-    for(let k=0;k<P.V;k++)this.cells[k]=mk(m,k);
-  }else if(cur.kind==='stones'){
-    m.className='maze line';m.style.gridTemplateColumns=`repeat(${cur.n},1fr)`;m.style.gridTemplateRows='';
-    for(let k=0;k<P.V;k++)this.cells[k]=mk(m,k);
-  }else{
-    const V=P.V;m.className='maze line';m.style.gridTemplateColumns=`repeat(${2*V},1fr)`;m.style.gridTemplateRows='auto auto';
-    for(let i=0;i<V-1;i++){const l=document.createElement('div');l.className='letter';l.textContent=cur.s[i];l.style.gridRow='1';l.style.gridColumn=`${2*i+2} / span 2`;m.appendChild(l);}
-    for(let k=0;k<V;k++){const d=mk(m,k);d.style.gridRow='2';d.style.gridColumn=`${2*k+1} / span 2`;d.style.margin='0 2px';this.cells[k]=d;}
-  }
-  {const em=editMode();if(em)m.classList.add(em);}
-  function mk(m,k){const d=document.createElement('div');d.className='cell';d.innerHTML='<span class="tag"></span><span class="big"></span><span class="sub"></span>';d.dataset.k=k;m.appendChild(d);return d;}
+  m.className='maze line';m.style.gridTemplateColumns=`repeat(${cur.n},1fr)`;m.style.gridTemplateRows='';
+  for(let k=0;k<P.V;k++)this.cells[k]=mk(m,k);
+  function mk(m,k){const d=document.createElement('div');d.className='cell';d.innerHTML='<span class="tag"></span><span class="big"></span><span class="sub"></span><span class="tm"></span>';d.dataset.k=k;if(P.note)d.children[3].textContent=P.note(k);m.appendChild(d);return d;}
 };
 View.prototype.reset=function(R){this.R=R;Object.assign(this,{t:0,stack:[],cache:new Map(R.pre),calls:0,hits:0,cross:0,worked:0,dead:0,depth:0,qi:-1,answers:[],clears:0,last:null});};
 View.prototype.seek=function(x){
@@ -410,30 +383,28 @@ View.prototype.seek=function(x){
     else if(e.t==='clear'){this.cache=new Map();this.clears++;}
     else if(e.t==='call'){this.calls++;const d=this.stack.length+1;if(d>this.depth)this.depth=d;
       if(e.res==='hit'){this.hits++;if(e.pre)this.cross++;}else if(e.res==='miss')this.stack.push(e.k);}
-    else if(e.t==='ret'){this.stack.pop();this.cache.set(e.k,{v:e.v,q:this.qi,o:e.o});this.worked++;if(e.v===0)this.dead++;}
+    else if(e.t==='ret'){this.stack.pop();this.cache.set(e.k,{v:e.v,q:this.qi,o:e.o});this.worked++;if(isDead(e.v))this.dead++;}
     else if(e.t==='ans')this.answers.push(e.v);
   }
 };
 const vA=new View('A','A'),vB=new View('B','B');
 let RA=null,RB=null,t=0,total=0,playing=false,raf=0,last=0,acc=0,hoverKey=-1;
 
-function curQ(v){const q=cur.queries[Math.max(0,v.qi)];return q;}
 function render(v){
   const R=v.R,done=v.t>=R.ev.length,le=v.last,A=v.dir==='A';
-  const [s,tg]=curQ(v);
   const stackSet=new Set(v.stack),top=v.stack.length&&!done?v.stack[v.stack.length-1]:-1;
   const asks=!done&&le&&le.t==='call'&&le.res==='miss'&&!le.base?new Set(le.kids):null;
   const deps=hoverKey>=0&&!P.blocked(hoverKey)?new Set(A?P.pred(hoverKey):P.succ(hoverKey)):null;
   for(let k=0;k<P.V;k++){
     let cls='cell',tag='',big='',sub='';
-    if(cur.kind!=='grid')tag=String(k);
-    if(k===s)tag+=(tag?' ':'')+'S';if(k===tg)tag+=(tag?' ':'')+'G';
+    tag=String(k);
+    if(k===0)tag+=' S';if(k===P.V-1)tag+=' G';
     if(P.blocked(k)){cls+=' wall';if(!done&&le&&le.res==='wall'&&le.k===k)cls+=' bump';}
     else{
       const o=v.cache.get(k);
       if(o){big=short(o.v);
         if(o.q===-1||o.q<v.qi)cls+=' reused';
-        else{cls+=o.v===0?' waste':' cached';}
+        else{cls+=isDead(o.v)?' waste':' cached';}
         if(o.o)sub='#'+o.o;}
       if(stackSet.has(k))cls+=' stack';
       if(asks&&asks.has(k))cls+=' reads';
@@ -446,21 +417,26 @@ function render(v){
     if(d.className!==cls)d.className=cls;
     d.children[0].textContent=tag;d.children[1].textContent=big;d.children[2].textContent=sub;
   }
-  v.q('chips').innerHTML=`<span>steps <b>${fmt(v.t)}</b> / ${fmt(R.ev.length)}</span><span>calls <b>${fmt(v.calls)}</b></span><span class="h">cache hits <b>${fmt(v.hits)}</b></span><span>worked out <b>${v.worked}</b></span><span class="w">dead ends <b>${v.dead}</b></span>${R.qs.length>1?`<span class="w">cache thrown away <b>${v.clears}</b>×</span>`:''}<span>stack <b>${v.stack.length}</b> (max ${v.depth})</span>`;
   v.q('prog').style.width=(100*v.t/R.ev.length)+'%';
+  v.q('calls').textContent=fmt(v.calls);v.q('callsl').textContent=v.calls===1?'call':'calls';
   const bd=v.q('badge');
-  bd.textContent=done?(R.ev.length<total?'finished first ✓':'finished ✓'):(playing?'running':v.t?'paused':'ready');
-  bd.className='badge'+(done?' ok':'');
-  v.q('first').textContent=P.fn(A?tg:s);
+  const mine=guess!==null&&(EX[EXi].sub==='prefix')===(v===vA);
+  bd.textContent=done?`✓ ${short(R.answers[0])}`+(mine?' · your subproblem':''):(mine?'your subproblem':playing?'running':v.t?'paused':'ready');
+  bd.className='badge'+(done||mine?' ok':'');
+  v.q('root').classList.toggle('mine',mine);
+  const atEnd=v===vA,fk=atEnd?P.V-1:0;
+  v.q('dir').innerHTML=`First call <b>${esc(P.fn(fk))}</b>, working ${atEnd?'back toward stone 0':'forward toward the last stone'}`.replace(/stone/g,cur.kind==='stones'?'stone':'stop');
   v.q('meaning').textContent=MEANING[cur.kind][A?0:1];
+  v.q('askq').innerHTML='Each call asks: <q>'+(P.agg==='max'?(A?'what’s the most coins I can collect getting <b>here</b> from the start?':'what’s the most coins I can collect from here to the <b>end</b>?'):P.agg==='min'?(A?'what’s the least time to get <b>here</b> from the start?':'what’s the least time to get from here to the <b>end</b>?')
+                                                   :(A?'how many ways get <b>here</b> from the start?':'how many ways get from here to the <b>end</b>?'))+'</q>';
   v.q('qs').innerHTML=R.qs.length>1?R.qs.map(([a,b],i)=>{
     const clr=R.ev.some(e=>e.t==='clear'&&e.q===i);
     const c=i===v.qi&&!done?'now':i<v.answers.length?'done':'';
-    return `<span class="${c}${clr?' clr':''}" title="${clr?'cache thrown away before this question':''}">Q${i+1} ${P.label(a)}→${P.label(b)}${i<v.answers.length?' = '+v.answers[i]:''}${clr?' ✗':''}</span>`;
+    return `<span class="${c}${clr?' clr':''}" title="${clr?'cache thrown away before this question':''}">${a}→${b}${i<v.answers.length?' = '+v.answers[i]:''}${clr?' ✗':''}</span>`;
   }).join(''):'';
   v.q('narr').textContent=narrate(v);
   // code
-  const M=cur.kind==='words'?MAP_W:MAP_STD;let on=[],kind='';const e=le;
+  const M=cur.queries.length>1?{...MAP,start:[15,17],clear:[16]}:MAP;let on=[],kind='';const e=le;
   if(done||!e){on=M.start;kind=done?'d':'';}
   else if(e.t==='clear'){on=M.clear;kind='x';}
   else if(e.t==='q'||e.t==='ans'){on=M.start;}
@@ -468,22 +444,21 @@ function render(v){
   else if(e.t==='call'&&e.res==='hit'){on=M.hit;kind='h';}
   else if(e.t==='call'){on=e.base?M.missBase:M.miss;}
   else{on=e.base?M.retBase:M.ret;kind='d';}
-  v.q('code').innerHTML=codeLines(v.dir).map((s,i)=>`<span class="ln${on.includes(i+1)?' on '+kind:''}" data-n="${i+1}">${s}</span>`).join('');
-  v.q('stack').innerHTML='call stack: '+(v.stack.length&&!done?v.stack.map(k=>`<span>${esc(P.fn(k).replace(/^\w+/,''))}</span>`).join(''):'empty');
+  v.q('code').innerHTML=codeLines(v.dir,v===vA).map((s,i)=>`<span class="ln${on.includes(i+1)?' on '+kind:''}" data-n="${i+1}">${s}</span>`).join('');
 }
 function names(list){const n=list.map(P.fn);return n.length<=3?n.join(', '):n.slice(0,3).join(', ')+` and ${n.length-3} more`;}
 function narrate(v){
   const R=v.R,done=v.t>=R.ev.length,e=v.last,A=v.dir==='A',K=cur.kind;
   if(done){
-    let s=R.qs.length>1?`Done: answers ${R.answers.join(', ')}, using ${fmt(R.calls)} calls`:`Done: ${fmt(R.answers[0])}, using ${fmt(R.calls)} call${R.calls===1?'':'s'}`;
-    s+='.';
+    let s=`Done: ${short(R.answers[0])}, using ${fmt(R.calls)} call${R.calls===1?'':'s'}.`;
+
+    const ex=EX[EXi];if(ex.summary)s+=' '+ex.summary(R.answers,R.qs);
     if(R.clears)s+=` It had to throw its cache away ${R.clears} time${R.clears===1?'':'s'}, because the ${A?'start':'goal'} kept changing.`;
     if(R.cross)s+=` ${fmt(R.cross)} call${R.cross===1?' was':'s were'} answered by entries from earlier questions.`;
-    if(R.dead)s+=` ${R.dead} state${R.dead===1?' was a dead end':'s were dead ends'} worked out as 0 (${DEAD[K][A?0:1].replace('this cell','the cell').replace('this stone','the stone')}).`;
+    if(R.dead)s+=` ${R.dead} state${R.dead===1?' was a dead end':'s were dead ends'} worked out as ${deadStr()} (${DEAD[K][A?0:1].replace('this cell','the cell').replace('this stone','the stone')}).`;
     return s;
   }
-  if(!e)return A?`It starts with the question at the end, ${P.fn(curQ(v)[1])}, and has to work back toward the start before it knows anything.`
-               :`It starts at the start, ${P.fn(curQ(v)[0])}, and has to work forward toward the end before it knows anything.`;
+  if(!e)return `The first call is ${P.fn(v===vA?P.V-1:0)}.`;
   if(e.t==='q')return R.qs.length>1?`Question ${e.q+1} of ${R.qs.length}: from ${P.label(R.qs[e.q][0])} to ${P.label(R.qs[e.q][1])}.`:'Asking the question.';
   if(e.t==='clear')return `New question, new ${A?'start':'goal'}. Every cached number was measured from the old ${A?'start':'goal'}, so all ${e.n} entries are useless and get thrown away.`;
   if(e.t==='ans')return `Answer${R.qs.length>1?` to question ${e.q+1}`:''}: ${fmt(e.v)}.`;
@@ -492,12 +467,13 @@ function narrate(v){
     if(e.res==='wall')return `${f} is ${P.blockedWord}: 0.`;
     if(e.res==='hit')return `${f} is already cached: ${fmt(e.v)}.`+(e.pre?' That entry was stored by an earlier question.':' No work needed.');
     if(e.base)return `${f} isn’t cached. It’s the base case.`;
-    if(!e.kids.length)return `${f} isn’t cached, and ${K==='words'?(A?'no dictionary word ends here':'no dictionary word starts here'):(A?'nothing leads into it':'nothing leads on from it')}.`;
-    return `${f} isn’t cached yet, so it asks ${names(e.kids)} (dashed) and adds up the answers.`;
+    if(!e.kids.length)return `${f} isn’t cached, and ${A?'nothing leads into it':'nothing leads on from it'}.`;
+    return `${f} isn’t cached yet, so it asks ${names(e.kids)} (dashed) and ${P.agg==='min'?'keeps the fastest':P.agg==='max'?'keeps the best':'adds up the answers'}.`;
   }
-  if(e.base)return `${f} = 1, the base case.`+(e.o===1?` This is the first thing it can store. It had to dive all the way ${A?'back to the start':'forward to the end'} to get here.`:' Stored.');
-  if(!e.vals.length)return `${f} = 0, stored. A dead end: ${DEAD[K][A?0:1]}.`;
-  return `${f} = ${e.vals.map(fmt).join(' + ')} = ${fmt(e.v)}, stored.`+(e.v===0?` A dead end: ${DEAD[K][A?0:1]}.`:'');
+  if(e.base)return `${f} = ${P.agg?0:1}, the base case.`+(e.o===1?` This is the first thing it can store. It had to recurse all the way ${A?'back to stone 0':'to the end'} to get here.`:' Stored.');
+  if(!e.vals.length)return `${f} = ${deadStr()}, stored. A dead end: ${DEAD[K][A?0:1]}.`;
+  const expr=P.agg?`${P.agg}(${e.vals.map(short).join(', ')})`:e.vals.map(fmt).join(' + ');
+  return `${f} = ${expr} = ${fmt(e.v)}, stored.`+(isDead(e.v)?` A dead end: ${DEAD[K][A?0:1]}.`:'');
 }
 
 function renderAll(){
@@ -506,115 +482,65 @@ function renderAll(){
   $('play').textContent=playing?'❚❚ Pause':(t>=total?'↻ Replay':'▶ Play');
   $('back').disabled=t===0;$('fwd').disabled=t>=total;$('end').disabled=t>=total;
   $('hover').textContent=hoverText();
+  verdict();
+  if(tourMode)renderTour();else renderXGuess();
+  $('play').disabled=guessLine===null||guess===null;
 }
 function hoverText(){
-  if(hoverKey<0)return 'Hover a state to compare what each side stored there. The states it depends on get a dashed outline.';
+  if(hoverKey<0)return 'Hover a stone to compare what each side stored there. The stones it depends on get a dashed outline.';
   const k=hoverKey,lab=P.label(k);
   if(P.blocked(k))return `${lab} is ${P.blockedWord}. Both sides treat it as 0.`;
   const a=vA.cache.get(k),b=vB.cache.get(k);
-  const sa=a?`start-at-n−1 stored ${fmt(a.v)} (${MEANING[cur.kind][0]})`:'start-at-n−1 never needed it';
-  const sb=b?`start-at-0 stored ${fmt(b.v)} (${MEANING[cur.kind][1]})`:'start-at-0 never needed it';
+  const sa=a?`starting at n−1 stored ${short(a.v)}`:'starting at n−1 never got there';
+  const sb=b?`starting at 0 stored ${short(b.v)}`:'starting at 0 never got there';
   let s=`${lab}: ${sa}; ${sb}.`;
-  if(a&&b&&cur.queries.length===1)s+=` Multiply them: ${fmt(a.v*b.v)} of the complete solutions pass through here.`;
   return s;
 }
 function verdict(){
-  const a=RA.calls,b=RB.calls;let res;
-  if(a===b)res='<span style="color:var(--muted)">A tie: identical work</span>';
-  else if(a<b)res=`<span style="color:var(--a)">Start at n−1 wins: ${(b/a).toFixed(1)}× fewer calls</span>`;
-  else res=`<span style="color:var(--b)">Start at 0 wins: ${(a/b).toFixed(1)}× fewer calls</span>`;
-  $('verdict').innerHTML=`<div><div class="big" style="color:var(--a)">${fmt(a)}</div><div class="lbl">calls starting at n−1</div></div><div><div class="big" style="color:var(--b)">${fmt(b)}</div><div class="lbl">calls starting at 0</div></div><div class="res">${res}</div>`;
-}
-function renderCmp(){
-  const A=RA,B=RB,w=(a,b)=>a<b?['win-c','']:b<a?['','win-c']:['',''];
-  const row=(l,a,b,cls)=>`<tr><td>${l}</td><td class="${cls?cls[0]:''}">${a}</td><td class="${cls?cls[1]:''}">${b}</td></tr>`;
-  const [s,tg]=cur.queries[0];
-  $('cmp').innerHTML=
-    row('First call',esc(P.fn(tg)),esc(P.fn(s)))+
-    row('A cached number means',MEANING[cur.kind][0],MEANING[cur.kind][1])+
-    row('Calls',fmt(A.calls),fmt(B.calls),w(A.calls,B.calls))+
-    row('States worked out',fmt(A.worked),fmt(B.worked),w(A.worked,B.worked))+
-    row('…wasted on dead ends (0)',fmt(A.dead),fmt(B.dead),w(A.dead,B.dead))+
-    row('Cache hits',`${fmt(A.hits)}${A.cross?` (${A.cross} from earlier questions)`:''}`,`${fmt(B.hits)}${B.cross?` (${B.cross} from earlier questions)`:''}`)+
-    (A.qs.length>1?row('Cache thrown away',`${A.clears}×`,`${B.clears}×`,w(A.clears,B.clears)):'')+
-    row('Deepest call stack',fmt(A.maxD),fmt(B.maxD),w(A.maxD,B.maxD))+
-    row('Answer',A.answers.join(', '),B.answers.join(', '));
-  $('plain').textContent=`Without memoization, the same recursions would make ${plainCalls('A',P,cur.queries)} calls starting at n−1 and ${plainCalls('B',P,cur.queries)} starting at 0.`;
+  const done=t>=total,unit=cur.kind==='stones'?' coins':'',a=RA.answers[0],b=RB.answers[0];
+  const res=!done?`<span style="color:var(--muted);font-weight:500">${t?'Running…':'Pick the line of code, then where the first call starts.'}</span>`
+                 :`<span>Same trip, same answer from both ends: ${short(a)}${unit}</span>`;
+  $('verdict').innerHTML=`<div><div class="big" style="color:var(--a)">${done?short(a):'–'}</div><div class="lbl">answer, starting at n−1</div></div><div><div class="big" style="color:var(--b)">${done?short(b):'–'}</div><div class="lbl">answer, starting at 0</div></div><div class="res">${res}</div>`;
 }
 
-// ---------------- scoreboard ----------------
-const SCORE={};
-function scoreFor(c){const p=makeProblem(c);return [build('A',p,c.queries).calls,build('B',p,c.queries).calls];}
-function winTag(a,b){return a===b?'<span class="win T">tie</span>':a<b?'<span class="win A">n−1 wins</span>':'<span class="win B">0 wins</span>';}
-function renderScore(){
-  $('score').innerHTML=EX.map((ex,i)=>{const [a,b]=SCORE[ex.id];return `<tr data-i="${i}" class="${i===EXi?'cur':''}"><td>${ex.g}: ${ex.kind==='words'?'“'+(SCORE[ex.id].s||ex.name)+'”':ex.name}${SCORE[ex.id].edited?' <span class="note">(edited)</span>':''}</td><td class="${a<b?'win-c':''}">${fmt(a)}</td><td class="${b<a?'win-c':''}">${fmt(b)}</td><td>${winTag(a,b)}</td></tr>`;}).join('');
-  document.querySelectorAll('#score tr').forEach(tr=>tr.onclick=()=>pick(+tr.dataset.i));
-}
+// ---------------- picker ----------------
 function renderPicker(){
   const groups=[...new Set(EX.map(e=>e.g))];
-  $('picker').innerHTML=groups.map(g=>`<div class="pg"><h3>${g}</h3>${EX.map((ex,i)=>ex.g!==g?'':`<button class="ex" data-i="${i}" aria-pressed="${i===EXi}"><span>${ex.kind==='words'?'“'+ex.name+'”':ex.name}</span>${winTag(...SCORE[ex.id])}</button>`).join('')}</div>`).join('');
+  $('picker').innerHTML=groups.map(g=>`<div class="pg"><h3>${g}</h3>${EX.map((ex,i)=>ex.g!==g?'':`<button class="ex" data-i="${i}" aria-pressed="${i===EXi}"><span>${ex.name}</span></button>`).join('')}</div>`).join('');
   document.querySelectorAll('.ex').forEach(b=>b.onclick=()=>pick(+b.dataset.i));
 }
-
 // ---------------- edit controls ----------------
-let gridMode='goal';
-function editMode(){
-  if(cur.kind==='grid')return cur.queries.length===1&&gridMode==='goal'?'click':'toggle';
-  if(cur.kind==='stones')return 'toggle';
-  return '';
+function editMode(){return '';}
+function renderEdit(){$('editrow').innerHTML='';}
+function subHTML(){
+  const ex=EX[EXi],v=ex.sub==='prefix'?'j':'i',thing=cur.kind==='stones'?'stone':'stop';
+  return `<div class="ways"><div class="w"><h3>The subproblem</h3><p>For each ${thing} ${v}: ${ex.def}.</p></div></div>`;
 }
-function renderEdit(){
-  const r=$('editrow');
-  if(cur.kind==='grid'){
-    const single=cur.queries.length===1;
-    r.innerHTML=(single?`<span class="lbl-s">Clicking a cell</span><div class="grp"><button id="gm-goal" aria-pressed="${gridMode==='goal'}">Moves G there</button><button id="gm-wall" aria-pressed="${gridMode==='wall'}">Toggles a wall</button></div>`:`<span class="note" style="margin:0">Click a cell to toggle a wall.</span>`)+
-      `<button class="btn" id="shuffle">Random walls</button><button class="btn" id="resetex">Reset example</button>`;
-    if(single){$('gm-goal').onclick=()=>{gridMode='goal';renderEdit();mazeModes();};$('gm-wall').onclick=()=>{gridMode='wall';renderEdit();mazeModes();};}
-    $('shuffle').onclick=()=>{
-      const n=cur.n,lock=new Set(cur.queries.flat());
-      for(let r=0;r<n;r++)for(let c=0;c<n;c++)cur.walls[r][c]=!lock.has(r*n+c)&&Math.random()<0.22;
-      edited('Random walls.');
-    };
-  }else if(cur.kind==='stones'){
-    r.innerHTML=`<span class="note" style="margin:0">Click a stone to remove it or put it back.</span><button class="btn" id="resetex">Reset example</button>`;
-  }else{
-    r.innerHTML=`<label class="sl">string <input type="text" id="w-s" value="${esc(cur.s)}" maxlength="14" size="16"></label><label class="sl">words <input type="text" id="w-w" value="${esc(cur.words.join(', '))}" size="20"></label><button class="btn" id="resetex">Reset example</button>`;
-    let tm=0;const upd=()=>{clearTimeout(tm);tm=setTimeout(()=>{
-      const s=$('w-s').value.toLowerCase().replace(/[^a-z]/g,'').slice(0,14);
-      const w=[...new Set($('w-w').value.toLowerCase().split(/[\s,]+/).map(x=>x.replace(/[^a-z]/g,'')).filter(Boolean))].slice(0,8);
-      if(!s.length||!w.length)return;
-      cur.s=s;cur.words=w;cur.queries=[[0,s.length]];P=makeProblem(cur);vA.grid();vB.grid();edited('');
-    },250);};
-    $('w-s').oninput=upd;$('w-w').oninput=upd;
-  }
-  $('resetex').onclick=()=>pick(EXi);
-}
-function mazeModes(){[vA,vB].forEach(v=>{v.maze.classList.remove('click','toggle');const m=editMode();if(m)v.maze.classList.add(m);});}
+function renderWays(){}
 function edited(msg){cur.edited=true;$('notice').textContent=msg?msg+' Both caches start empty.':'';setup();}
 
 // ---------------- setup ----------------
 function setup(preA,preB){
   pause();t=0;
-  RA=build('A',P,cur.queries,preA);RB=build('B',P,cur.queries,preB);
+  // both boards run the SAME subproblem; only the first call differs (left: n-1, right: 0)
+  // both boards answer the same question (stone 0 to the last stone).
+  // left starts at n-1, so it needs the subproblem "from the start to here";
+  // right starts at 0, so it needs the subproblem "from here to the end".
+  const n=P.V;
+  vA.dir='A';vB.dir='B';
+  RA=build('A',P,[[0,n-1]]);
+  RB=build('B',P,[[0,n-1]]);
   total=Math.max(RA.ev.length,RB.ev.length);
   vA.reset(RA);vB.reset(RB);
-  if(!preA){SCORE[cur.id]=[RA.calls,RB.calls];SCORE[cur.id].edited=cur.edited;if(cur.kind==='words')SCORE[cur.id].s=cur.s;renderScore();renderPicker();}
-  verdict();renderCmp();renderAll();
+  if(!preA)renderPicker();
+  renderAll();
 }
 function pick(i){
+  guess=null;guessLine=null;tourKey='';xKey='';
   EXi=i;const ex=EX[i];cur=loadConfig(ex);P=makeProblem(cur);
-  $('blurb').textContent=ex.blurb;$('notice').textContent='';
-  if(cur.kind==='grid')gridMode='goal';
-  vA.grid();vB.grid();renderEdit();setup();
+  $('blurb').innerHTML=ex.blurb;$('notice').textContent='';
+  vA.grid();vB.grid();renderEdit();renderWays();setup();
 }
-function moveGoal(k){
-  const [s,old]=cur.queries[0];if(k===old||k===s)return;
-  const preA={cache:new Map(vA.cache),base:s},preB={cache:new Map(vB.cache),base:old};
-  cur.queries=[[s,k]];
-  $('notice').textContent=`G moved to ${P.label(k)}. Start-at-n−1 keeps its ${preA.cache.size} cached entries, because they count routes from S and S hasn’t moved. Start-at-0 must throw its ${preB.cache.size} away, because they counted routes to the old G.`;
-  setup(preA,preB);play();
-}
-
 // ---------------- playback ----------------
 function rate(){return 2*Math.pow(1.8,+$('spd').value-1);}
 function loop(now){
@@ -637,11 +563,9 @@ function seekTo(x){pause();t=Math.max(0,Math.min(total,x));renderAll();}
   v.maze.addEventListener('click',e=>{
     const c=e.target.closest('.cell');if(!c)return;const k=+c.dataset.k,m=editMode();
     const locked=new Set(cur.queries.flat());
-    if(m==='click'){if(!P.blocked(k))moveGoal(k);}
-    else if(m==='toggle'){
+    if(m==='toggle'){
       if(locked.has(k))return;
-      if(cur.kind==='grid'){const n=cur.n;cur.walls[Math.floor(k/n)][k%n]=!cur.walls[Math.floor(k/n)][k%n];edited('Walls changed.');}
-      else{cur.missing.has(k)?cur.missing.delete(k):cur.missing.add(k);edited('Stones changed.');}
+      cur.missing.has(k)?cur.missing.delete(k):cur.missing.add(k);edited(cur.kind==='hops'?'Stops changed.':'Stones changed.');
     }
   });
   v.maze.addEventListener('mouseover',e=>{const c=e.target.closest('.cell');if(!c)return;const k=+c.dataset.k;if(k!==hoverKey){hoverKey=k;renderAll();}});
@@ -659,8 +583,111 @@ document.addEventListener('keydown',e=>{
   else if(e.key===' '){play();e.preventDefault();}
 });
 
-EX.forEach(ex=>{const c=loadConfig(ex);SCORE[ex.id]=scoreFor(c);});
-pick(0);
+
+// ---------------- guided tour ----------------
+const TOUR=[
+  {ex:'c-suf',speed:5,title:'Coins still ahead'},
+  {ex:'c-pre',speed:5,title:'Coins collected so far'},
+  {ex:'t-pre',speed:5,title:'Time taken so far'},
+  {ex:'t-suf',speed:5,title:'Time still to go'},
+  {ex:'c-suf2',speed:5,title:'Looser wording, part 1'},
+  {ex:'c-pre2',speed:5,title:'Looser wording, part 2'}
+];
+let tourMode=true,tourI=0,guess=null,guessLine=null,tourKey='';
+const exIndex=id=>EX.findIndex(e=>e.id===id);
+function correctFor(id){return EX.find(e=>e.id===id).sub==='prefix'?'A':'B';}
+function startStep(i){
+  tourI=i;guess=null;guessLine=null;tourKey='';
+  if(i<TOUR.length){$('spd').value=TOUR[i].speed;pick(exIndex(TOUR[i].ex));}
+  else renderTour();
+  window.scrollTo({top:$('tour').offsetTop-12,behavior:'smooth'});
+}
+// ---------------- the guess: which subproblem fits this question? ----------------
+function lineCode(k){  // 'A' = looks back at earlier stones (subproblem from the start), 'B' = looks ahead
+  const coin=cur.kind==='stones',f=coin?'most':'best',acc=coin?'best':'fastest',op=coin?'max':'min',w=coin?'coins':'time';
+  return k==='A'?`for i in range(j-1, -1, -1):<br>&nbsp;&nbsp;${acc} = ${op}(${acc}, ${f}(i) + ${w}[j])`
+                :`for j in range(i+1, n):<br>&nbsp;&nbsp;${acc} = ${op}(${acc}, ${w}[j] + ${f}(j))`;
+}
+function startLabel(k){
+  const f=cur.kind==='stones'?'most':'best';
+  return k==='A'?`<span style="font-weight:700">Start at n−1</span><br>first call <code>${f}(${P.V-1})</code>`
+                :`<span style="font-weight:700">Start at 0</span><br>first call <code>${f}(0)</code>`;
+}
+function lineWhy(){
+  const ex=EX[EXi],thing=cur.kind==='stones'?'stone':'stop';
+  return ex.sub==='suffix'
+    ?`This subproblem is about what’s still <em>ahead</em> of ${thing} i, so each call asks about the ${thing}s after it: <code>for j in range(i+1, n)</code>, calling itself on j.`
+    :`This subproblem is about what you’ve built up by the time you reach ${thing} j, so each call asks about the ${thing}s <em>before</em> it: <code>for i in range(j-1, -1, -1)</code>, calling itself on i.`;
+}
+function genWhy(){
+  const ex=EX[EXi],coin=cur.kind==='stones',f=coin?'most':'best',thing=coin?'stone':'stop',n1=P.V-1;
+  const zero=coin?'collects nothing':'takes no time';
+  if(ex.sub==='suffix')return `This subproblem is measured from ${thing} i <em>to the end</em>, so the end is its base case: ${f}(${n1}) = 0, because standing on the last ${thing} ${zero}. The question is about the whole trip from ${thing} 0, so the first call has to be ${f}(0), at the opposite end from the base case. Each call then recurses toward the base case.`;
+  return `This subproblem is measured <em>from ${thing} 0</em> to ${thing} j, so the start is its base case: ${f}(0) = 0, because going from ${thing} 0 to ${thing} 0 ${zero}. The question is about the whole trip to the last ${thing}, so the first call has to be ${f}(${n1}), at the opposite end from the base case. Each call then recurses back toward the base case.`;
+}
+function guessHTML(ans,why,done,extra){
+  // step 1: which line of code computes this subproblem?
+  let h=`${subHTML()}<p><b>1. Which line of code computes this subproblem?</b></p>
+    <div class="choices">${['B','A'].map(k=>`<button class="L${guessLine===k?' picked':''}" data-l="${k}" ${guessLine?'disabled':''}><code style="font-weight:500">${lineCode(k)}</code></button>`).join('')}</div>`;
+  if(guessLine){
+    const ok=guessLine===ans;
+    h+=`<div class="reveal ${ok?'':'no'}" style="margin:8px 0 14px"><b class="verd">${ok?'Right!':'Not quite.'} It’s <code>${lineCode(ans).replace('<br>&nbsp;&nbsp;',' … ')}</code>.</b><p style="margin:0">${lineWhy()}</p></div>`;
+    // step 2: where does the first call go?
+    h+=`<p><b>2. Now, where should the first call start?</b></p>
+      <div class="choices">${['B','A'].map(k=>`<button class="${k}${guess===k?' picked':''}" data-g="${k}" ${guess?'disabled':''}>${startLabel(k)}</button>`).join('')}</div>`;
+  }
+  if(guess&&!done)h+=`<p class="note">Watch both boards. <button class="btn" data-skip style="margin-left:6px">Skip to the end</button></p>`;
+  if(guess&&done){
+    const ok=guess===ans,unit=cur.kind==='stones'?' coins':'';
+    const other=MEANING[cur.kind][ans==='A'?1:0];
+    const verd=`Your subproblem starts at ${ans==='A'?'n−1':'0'} (the highlighted board).`;
+    h+=`<div class="reveal ${ok?'':'no'}"><b class="verd">${ok?'Right! ':'Not quite. '}${verd}</b><p>${why}</p>
+      <p>Both boards make the same trip and get the same answer (${short(RA.answers[0])}${unit}). But look at what the other board’s numbers mean: “${other}”. Starting at ${ans==='A'?'0':'n−1'} only works if you write the subproblem that way instead.</p>${extra||''}</div>`;
+  }
+  return h;
+}
+function wireGuess(root){
+  root.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{guessLine=b.dataset.l;renderAll();});
+  root.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{guess=b.dataset.g;play();});
+  const sk=root.querySelector('[data-skip]');if(sk)sk.onclick=()=>seekTo(total);
+}
+let xKey='';
+function renderXGuess(){
+  const done=RA&&t>=total,key=EXi+'|'+guessLine+'|'+guess+'|'+done+'|'+RA.calls;
+  if(key===xKey)return;xKey=key;
+  $('xguess').innerHTML=guessHTML(correctFor(EX[EXi].id),genWhy(),done,'');
+  wireGuess($('xguess'));
+}
+function renderTour(){
+  const done=RA&&t>=total;
+  const key=tourI+'|'+guessLine+'|'+guess+'|'+done;
+  if(key===tourKey)return;tourKey=key;
+  const dots='<div class="dots">'+TOUR.map((_,i)=>`<i class="${i<tourI?'done':i===tourI?'on':''}"></i>`).join('')+'</div>';
+  if(tourI>=TOUR.length){
+    $('tour').innerHTML=`${dots}<p class="step">The takeaway</p><h2>Start at the end opposite the base case</h2>
+      <p class="insight">Every subproblem is measured from one fixed end, and that end is its base case. If <code>f(i)</code> means “from i <b>to the end</b>”, the base case is at n−1, so the first call goes at <b style="color:var(--b)">0</b>. If <code>f(j)</code> means “<b>from the start</b> to j”, the base case is at 0, so the first call goes at <b style="color:var(--a)">n−1</b>.</p>
+      <p>Both ends can answer the same question, but each one needs its own subproblem. Starting at 0 means writing it as “from here to the end”; starting at n−1 means writing it as “from the start to here”. Read the subproblem, find its base case, and start at the other end.</p>
+      <div class="choices"><button id="t-explore">Explore all the examples</button><button id="t-restart">Restart the tour</button></div>`;
+    $('t-explore').onclick=()=>setMode(false);$('t-restart').onclick=()=>startStep(0);
+    return;
+  }
+  const st=TOUR[tourI],ans=correctFor(st.ex);
+  st.text=EX[exIndex(st.ex)].blurb;st.why=genWhy();
+  let h=`${dots}<p class="step">Step ${tourI+1} of ${TOUR.length}</p><h2>${st.title}</h2><p>${st.text}</p>
+    ${guessHTML(ans,st.why,done,`<button class="btn primary" id="t-next">${tourI+1<TOUR.length?'Next':'See the takeaway'} →</button>`)}`;
+  $('tour').innerHTML=h;
+  wireGuess($('tour'));
+  if($('t-next'))$('t-next').onclick=()=>startStep(tourI+1);
+}
+function setMode(tour){
+  tourMode=tour;document.body.classList.toggle('tour',tour);
+  $('m-tour').setAttribute('aria-pressed',tour);$('m-explore').setAttribute('aria-pressed',!tour);
+  if(tour)startStep(0);else{pick(0);}
+}
+$('m-tour').onclick=()=>setMode(true);
+$('m-explore').onclick=()=>setMode(false);
+
+startStep(0);
 })();
 </script>
 </body>
